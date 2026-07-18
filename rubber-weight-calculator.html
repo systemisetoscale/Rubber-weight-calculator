@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rubber Weight Calculator</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f4f5f7;
+    --surface: #ffffff;
+    --border: #e2e5ea;
+    --accent: #1a6e3c;
+    --accent-light: #e8f5ee;
+    --accent-hover: #155730;
+    --text: #1a1d23;
+    --muted: #6b7280;
+    --result-bg: #f0faf4;
+    --result-border: #a7d7bb;
+    --warn: #92400e;
+    --warn-bg: #fffbeb;
+    --warn-border: #fcd34d;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 2px 8px rgba(0,0,0,0.08);
+    --shadow-lg: 0 8px 24px rgba(0,0,0,0.12);
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px 16px 48px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+  header .logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--accent);
+    color: white;
+    padding: 8px 18px;
+    border-radius: 100px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    margin-bottom: 16px;
+  }
+  header h1 {
+    font-size: clamp(22px, 4vw, 30px);
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+  header p {
+    color: var(--muted);
+    font-size: 15px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 24px;
+    max-width: 680px;
+    margin: 0 auto 20px;
+  }
+
+  .card-title {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    margin-bottom: 16px;
+  }
+
+  /* Unit toggle */
+  .unit-toggle {
+    display: flex;
+    background: var(--bg);
+    border-radius: 100px;
+    padding: 3px;
+    width: fit-content;
+    margin-left: auto;
+  }
+  .unit-toggle button {
+    border: none;
+    background: none;
+    padding: 6px 20px;
+    border-radius: 100px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--muted);
+    transition: all 0.15s;
+  }
+  .unit-toggle button.active {
+    background: var(--surface);
+    color: var(--accent);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+  }
+
+  /* Shape grid */
+  .shape-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 10px;
+  }
+  .shape-btn {
+    border: 2px solid var(--border);
+    background: var(--surface);
+    border-radius: var(--radius-sm);
+    padding: 14px 8px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .shape-btn:hover { border-color: var(--accent); background: var(--accent-light); }
+  .shape-btn.active {
+    border-color: var(--accent);
+    background: var(--accent-light);
+    box-shadow: 0 0 0 3px rgba(26,110,60,0.12);
+  }
+  .shape-btn svg { display: block; }
+  .shape-btn span { font-size: 12px; font-weight: 600; color: var(--text); line-height: 1.2; }
+
+  /* Dimensions */
+  .dims-area {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .dim-group {
+    flex: 1;
+    min-width: 140px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .dim-group label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .dim-group input {
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text);
+    width: 100%;
+    transition: border-color 0.15s;
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+  .dim-group input::-webkit-inner-spin-button,
+  .dim-group input::-webkit-outer-spin-button { -webkit-appearance: none; }
+  .dim-group input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(26,110,60,0.12); }
+  .dim-group .hint { font-size: 11px; color: var(--muted); }
+
+  /* Diagram */
+  .diagram-area {
+    text-align: center;
+    padding: 12px 0 4px;
+  }
+  .diagram-area svg { max-width: 220px; }
+
+  /* Rubber select */
+  .rubber-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 8px;
+  }
+  .rubber-btn {
+    border: 2px solid var(--border);
+    background: var(--surface);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .rubber-btn:hover { border-color: var(--accent); background: var(--accent-light); }
+  .rubber-btn.active { border-color: var(--accent); background: var(--accent-light); box-shadow: 0 0 0 3px rgba(26,110,60,0.12); }
+  .rubber-btn .rname { font-size: 13px; font-weight: 700; color: var(--text); }
+  .rubber-btn .rsg { font-size: 12px; color: var(--muted); }
+  .rubber-btn.custom-rubber { border-style: dashed; }
+
+  .custom-sg-row {
+    display: none;
+    gap: 12px;
+    align-items: center;
+    margin-top: 10px;
+    padding: 12px;
+    background: var(--bg);
+    border-radius: var(--radius-sm);
+  }
+  .custom-sg-row.visible { display: flex; }
+  .custom-sg-row label { font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .custom-sg-row input {
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+    font-size: 15px;
+    font-weight: 600;
+    width: 100px;
+    color: var(--text);
+  }
+  .custom-sg-row input:focus { outline: none; border-color: var(--accent); }
+
+  /* Calculate button */
+  .calc-btn {
+    width: 100%;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 16px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    letter-spacing: 0.02em;
+  }
+  .calc-btn:hover { background: var(--accent-hover); }
+  .calc-btn:active { transform: scale(0.99); }
+
+  /* Results */
+  .results-card {
+    display: none;
+    background: var(--result-bg);
+    border: 1.5px solid var(--result-border);
+    border-radius: var(--radius);
+    padding: 24px;
+    max-width: 680px;
+    margin: 0 auto 20px;
+    box-shadow: var(--shadow);
+    animation: fadeIn 0.25s ease;
+  }
+  .results-card.visible { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  .results-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .results-header h2 { font-size: 17px; font-weight: 700; }
+  .results-header .badge {
+    background: var(--accent);
+    color: white;
+    border-radius: 100px;
+    padding: 3px 10px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .results-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 500px) { .results-grid { grid-template-columns: 1fr; } }
+
+  .result-box {
+    background: white;
+    border: 1px solid var(--result-border);
+    border-radius: var(--radius-sm);
+    padding: 16px;
+  }
+  .result-box .rb-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 4px;
+  }
+  .result-box .rb-main {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1;
+    margin-bottom: 2px;
+  }
+  .result-box .rb-sub {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .result-box.waste { background: var(--warn-bg); border-color: var(--warn-border); }
+  .result-box.waste .rb-main { color: var(--warn); }
+
+  .results-meta {
+    font-size: 13px;
+    color: var(--muted);
+    border-top: 1px solid var(--result-border);
+    padding-top: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+  }
+  .results-meta span { display: flex; align-items: center; gap: 5px; }
+  .results-meta strong { color: var(--text); }
+
+  /* Error */
+  .error-msg {
+    display: none;
+    background: #fef2f2;
+    border: 1.5px solid #fca5a5;
+    border-radius: var(--radius-sm);
+    padding: 12px 16px;
+    font-size: 14px;
+    color: #b91c1c;
+    max-width: 680px;
+    margin: 0 auto 16px;
+  }
+  .error-msg.visible { display: block; }
+
+  .section-sep { border: none; border-top: 1px solid var(--border); margin: 0 0 20px; }
+  .step-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .step-num { width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: white; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .step-label { font-size: 15px; font-weight: 700; flex: 1; margin-left: 10px; }
+
+  footer { text-align: center; margin-top: 16px; font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="7" stroke="white" stroke-width="1.5"/><path d="M5 8a3 3 0 1 0 6 0 3 3 0 0 0-6 0" stroke="white" stroke-width="1.5"/></svg>
+    Rubber &amp; Seal Tools
+  </div>
+  <h1>Rubber Weight Calculator</h1>
+  <p>Calculate part weight from drawing dimensions</p>
+</header>
+
+<!-- STEP 1: SHAPE -->
+<div class="card">
+  <div class="step-row">
+    <div class="step-num">1</div>
+    <div class="step-label">Select Shape</div>
+    <div class="unit-toggle">
+      <button id="btn-mm" class="active" onclick="setUnit('mm')">mm</button>
+      <button id="btn-in" onclick="setUnit('in')">in</button>
+    </div>
+  </div>
+  <div class="shape-grid">
+    <button class="shape-btn active" onclick="selectShape('solid_cylinder')" id="shape-solid_cylinder">
+      <svg width="52" height="52" viewBox="0 0 52 52">
+        <ellipse cx="26" cy="14" rx="18" ry="7" fill="#a7d7bb" stroke="#1a6e3c" stroke-width="1.5"/>
+        <rect x="8" y="14" width="36" height="24" fill="#c6e8d4" stroke="none"/>
+        <ellipse cx="26" cy="38" rx="18" ry="7" fill="#c6e8d4" stroke="#1a6e3c" stroke-width="1.5"/>
+        <line x1="8" y1="14" x2="8" y2="38" stroke="#1a6e3c" stroke-width="1.5"/>
+        <line x1="44" y1="14" x2="44" y2="38" stroke="#1a6e3c" stroke-width="1.5"/>
+      </svg>
+      <span>Solid Cylinder</span>
+    </button>
+    <button class="shape-btn" onclick="selectShape('hollow_tube')" id="shape-hollow_tube">
+      <svg width="52" height="52" viewBox="0 0 52 52">
+        <ellipse cx="26" cy="14" rx="18" ry="7" fill="#c6e8d4" stroke="#1a6e3c" stroke-width="1.5"/>
+        <ellipse cx="26" cy="14" rx="10" ry="4" fill="#f4f5f7" stroke="#1a6e3c" stroke-width="1.2"/>
+        <rect x="8" y="14" width="36" height="24" fill="#c6e8d4" stroke="none"/>
+        <rect x="16" y="14" width="20" height="24" fill="#f4f5f7" stroke="none"/>
+        <ellipse cx="26" cy="38" rx="18" ry="7" fill="#c6e8d4" stroke="#1a6e3c" stroke-width="1.5"/>
+        <ellipse cx="26" cy="38" rx="10" ry="4" fill="#f4f5f7" stroke="#1a6e3c" stroke-width="1.2"/>
+        <line x1="8" y1="14" x2="8" y2="38" stroke="#1a6e3c" stroke-width="1.5"/>
+        <line x1="44" y1="14" x2="44" y2="38" stroke="#1a6e3c" stroke-width="1.5"/>
+        <line x1="16" y1="14" x2="16" y2="38" stroke="#1a6e3c" stroke-width="1.2" stroke-dasharray="3,2"/>
+        <line x1="36" y1="14" x2="36" y2="38" stroke="#1a6e3c" stroke-width="1.2" stroke-dasharray="3,2"/>
+      </svg>
+      <span>Hollow Tube / Ring</span>
+    </button>
+    <button class="shape-btn" onclick="selectShape('flat_gasket')" id="shape-flat_gasket">
+      <svg width="52" height="52" viewBox="0 0 52 52">
+        <ellipse cx="26" cy="20" rx="20" ry="8" fill="#c6e8d4" stroke="#1a6e3c" stroke-width="1.5"/>
+        <ellipse cx="26" cy="20" rx="11" ry="4.5" fill="#f4f5f7" stroke="#1a6e3c" stroke-width="1.2"/>
+        <rect x="6" y="20" width="40" height="10" fill="#c6e8d4" stroke="none"/>
+        <rect x="15" y="20" width="22" height="10" fill="#f4f5f7" stroke="none"/>
+        <ellipse cx="26" cy="30" rx="20" ry="8" fill="#c6e8d4" stroke="#1a6e3c" stroke-width="1.5"/>
+        <ellipse cx="26" cy="30" rx="11" ry="4.5" fill="#f4f5f7" stroke="#1a6e3c" stroke-width="1.2"/>
+        <line x1="6" y1="20" x2="6" y2="30" stroke="#1a6e3c" stroke-width="1.5"/>
+        <line x1="46" y1="20" x2="46" y2="30" stroke="#1a6e3c" stroke-width="1.5"/>
+      </svg>
+      <span>Flat Gasket</span>
+    </button>
+    <button class="shape-btn" onclick="selectShape('oring')" id="shape-oring">
+      <svg width="52" height="52" viewBox="0 0 52 52">
+        <circle cx="26" cy="26" r="18" fill="none" stroke="#c6e8d4" stroke-width="8"/>
+        <circle cx="26" cy="26" r="18" fill="none" stroke="#1a6e3c" stroke-width="1.5"/>
+        <circle cx="26" cy="26" r="10" fill="none" stroke="#1a6e3c" stroke-width="1.5"/>
+      </svg>
+      <span>O-Ring</span>
+    </button>
+    <button class="shape-btn" onclick="selectShape('solid_block')" id="shape-solid_block">
+      <svg width="52" height="52" viewBox="0 0 52 52">
+        <polygon points="10,36 10,16 28,8 28,28" fill="#c6e8d4" stroke="#1a6e3c" stroke-width="1.5" stroke-linejoin="round"/>
+        <polygon points="10,36 28,28 46,36 28,44" fill="#a7d7bb" stroke="#1a6e3c" stroke-width="1.5" stroke-linejoin="round"/>
+        <polygon points="28,8 46,16 46,36 28,28" fill="#e8f5ee" stroke="#1a6e3c" stroke-width="1.5" stroke-linejoin="round"/>
+      </svg>
+      <span>Solid Block</span>
+    </button>
+  </div>
+</div>
+
+<!-- STEP 2: DIMENSIONS -->
+<div class="card" id="dims-card">
+  <div class="step-row" style="margin-bottom:0">
+    <div class="step-num">2</div>
+    <div class="step-label">Enter Dimensions</div>
+  </div>
+  <div class="diagram-area" id="diagram-area"></div>
+  <div class="dims-area" id="dims-area"></div>
+</div>
+
+<!-- STEP 3: RUBBER TYPE -->
+<div class="card">
+  <div class="step-row">
+    <div class="step-num">3</div>
+    <div class="step-label">Select Rubber Type</div>
+  </div>
+  <div class="rubber-grid" id="rubber-grid"></div>
+  <div class="custom-sg-row" id="custom-sg-row">
+    <label for="custom-sg">Custom SG value:</label>
+    <input type="number" id="custom-sg" min="0.5" max="3.0" step="0.01" placeholder="e.g. 1.25">
+  </div>
+</div>
+
+<!-- CALCULATE -->
+<div style="max-width:680px;margin:0 auto 16px;">
+  <button class="calc-btn" onclick="calculate()">⚖ Calculate Weight</button>
+</div>
+
+<div class="error-msg" id="error-msg"></div>
+
+<!-- RESULTS -->
+<div class="results-card" id="results-card">
+  <div class="results-header">
+    <h2>Results</h2>
+    <div class="badge" id="result-badge">—</div>
+  </div>
+  <div class="results-grid">
+    <div class="result-box">
+      <div class="rb-label">Net Part Weight</div>
+      <div class="rb-main" id="res-g">—</div>
+      <div class="rb-sub" id="res-kg">—</div>
+    </div>
+    <div class="result-box waste">
+      <div class="rb-label">Weight + 15% Waste</div>
+      <div class="rb-main" id="res-waste-g">—</div>
+      <div class="rb-sub" id="res-waste-kg">—</div>
+    </div>
+  </div>
+  <div class="results-meta">
+    <span>Volume: <strong id="res-vol">—</strong></span>
+    <span>SG: <strong id="res-sg">—</strong></span>
+    <span>Shape: <strong id="res-shape">—</strong></span>
+    <span>Rubber: <strong id="res-rubber">—</strong></span>
+  </div>
+</div>
+
+<footer>Weights are estimates. For critical applications, verify with a physical sample.</footer>
+
+<script>
+// ─── State ───────────────────────────────────────────────────────────────────
+let currentShape = 'solid_cylinder';
+let currentUnit = 'mm';
+let currentRubber = null;
+
+// ─── Rubber types ─────────────────────────────────────────────────────────────
+const RUBBERS = [
+  { id: 'nr',   name: 'Natural Rubber', abbr: 'NR',      sg: 0.93 },
+  { id: 'sbr',  name: 'SBR',           abbr: 'SBR',     sg: 0.97 },
+  { id: 'epdm', name: 'EPDM',          abbr: 'EPDM',    sg: 1.15 },
+  { id: 'neo',  name: 'Neoprene',      abbr: 'CR',      sg: 1.24 },
+  { id: 'nbr',  name: 'Nitrile',       abbr: 'NBR',     sg: 1.20 },
+  { id: 'sil',  name: 'Silicone',      abbr: 'VMQ',     sg: 1.20 },
+  { id: 'but',  name: 'Butyl',         abbr: 'IIR',     sg: 0.92 },
+  { id: 'fkm',  name: 'Viton',         abbr: 'FKM',     sg: 1.85 },
+  { id: 'pu',   name: 'Polyurethane',  abbr: 'PU',      sg: 1.20 },
+  { id: 'chl',  name: 'Chloroprene',   abbr: 'CR',      sg: 1.25 },
+  { id: 'custom', name: 'Other / Custom', abbr: '?',    sg: null  },
+];
+
+// ─── Shape configs ────────────────────────────────────────────────────────────
+const SHAPES = {
+  solid_cylinder: {
+    label: 'Solid Cylinder',
+    fields: [
+      { id: 'od', label: 'Diameter', hint: 'Outer diameter' },
+      { id: 'h',  label: 'Height / Length', hint: 'Along the axis' },
+    ],
+    diagram: () => `<svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="100" cy="30" rx="70" ry="22" fill="#c6e8d4" stroke="#1a6e3c" stroke-width="1.5"/>
+      <rect x="30" y="30" width="140" height="80" fill="#c6e8d4" stroke="none"/>
+      <ellipse cx="100" cy="110" rx="70" ry="22" fill="#a7d7bb" stroke="#1a6e3c" stroke-width="1.5"/>
+      <line x1="30" y1="30" x2="30" y2="110" stroke="#1a6e3c" stroke-width="1.5"/>
+      <line x1="170" y1="30" x2="170" y2="110" stroke="#1a6e3c" stroke-width="1.5"/>
+      <!-- OD arrow -->
+      <line x1="100" y1="30" x2="170" y2="30" stroke="#888" stroke-width="1" stroke-dasharray="3,3"/>
+      <text x="138" y="22" font-size="11" fill="#555" text-anchor="middle" font-family="sans-serif">OD / 2</text>
+      <!-- H arrow -->
+      <line x1="180" y1="30" x2="180" y2="110" stroke="#555" stroke-width="1.2" marker-start="url(#arr)" marker-end="url(#arr)"/>
+      <text x="194" y="74" font-size="11" fill="#555" text-anchor="middle" font-family="sans-serif" transform="rotate(90,194,74)">H</text>
+      <defs>
+        <marker id="arr" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L6,3 z" fill="#555"/>
+        </marker>
+      </defs>
+    </svg>`,
+    calc: (f, toMM) => {
+      const r = toMM(f.od) / 2, h = toMM(f.h);
+      return Math.PI * r * r * h;
+    }
+  },
+  hollow_tube: {
+    label: 'Hollow Tube / Ring',
+    fields: [
+      { id: 'od', label: 'Outer Diameter (OD)', hint: 'Outside edge to outside edge' },
+      { id: 'id', label: 'Inner Diameter (ID)', hint: 'Bore / hole diameter' },
+      { id: 'h',  label: 'Height / Length', hint: 'Along the axis' },
+    ],
+    diagram: () => `<svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="100" cy="30" rx="70" ry="22" fill="#c6e8d4" stroke="#1a6e3c" stroke-width="1.5"/>
+      <ellipse cx="100" cy="30" rx="38" ry="12" fill="#f4f5f7" stroke="#1a6e3c" stroke-width="1.2"/>
+      <rect x="30" y="30" width="140" height="80" fill="#c6e8d4" stroke="none"/>
+      <rect x="62" y="30" width="76" height="80" fill="#f4f5f7" stroke="none"/>
+      <ellipse cx="100" cy="110" rx="70" ry="22" fill="#a7d7bb" stroke="#1a6e3c" stroke-width="1.5"/>
+      <ellipse cx="100" cy="110" rx="38" ry="12" fill="#f4f5f7" stroke="#1a6e3c" stroke-width="1.2"/>
+      <line x1="30" y1="30" x2="30" y2="110" stroke="#1a6e3c" stroke-width="1.5"/>
+      <line x1="170" y1="30" x2="170" y2="110" stroke="#1a6e3c" stroke-width="1.5"/>
+      <line x1="62" y1="30" x2="62" y2="110" stroke="#1a6e3c" stroke-width="1.2" stroke-dasharray="4,3"/>
+      <line x1="138" y1="30" x2="138" y2="110" stroke="#1a6e3c" stroke-width="1.2" stroke-dasharray="4,3"/>
+      <!-- labels -->
+      <line x1="100" y1="30" x2="170" y2="30" stroke="#888" stroke-width="1" stroke-dasharray="3,3"/>
+      <text x="138" y="22" font-size="11" fill="#555" text-anchor="middle" font-family="sans-serif">OD</text>
+      <line x1="100" y1="30" x2="138" y2="30" stroke="#c00" stroke-width="1" stroke-dasharray="3,3"/>
+      <text x="120" y="44" font-size="11" fill="#c00" text-anchor="middle" font-family="sans-serif">ID</text>
+      <text x="194" y="74" font-size="11" fill="#555" text-anchor="middle" font-family="sans-serif" transform="rotate(90,194,74)">H</text>
+      <line x1="180" y1="30" x2="180" y2="110" stroke="#555" stroke-width="1.2"/>
+    </svg>`,
+    calc: (f, toMM) => {
+      const ro = toMM(f.od) / 2, ri = toMM(f.id) / 2, h = toMM(f.h);
+      return Math.PI * (ro * ro - ri * ri) * h;
+    }
+  },
+  flat_gasket: {
+    label: 'Flat Gasket',
+    fields: [
+      { id: 'od', label: 'Outer Diameter (OD)', hint: 'Outside edge to outside edge' },
+      { id: 'id', label: 'Inner Diameter (ID)', hint: 'Bore / hole diameter' },
+      { id: 'h',  label: 'Thickness', hint: 'Face to face thickness' },
+    ],
+    diagram: () => `<svg viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="100" cy="36" rx="78" ry="28" fill="#c6e8d4" stroke="#1a6e3c" stroke-width="1.5"/>
+      <ellipse cx="100" cy="36" rx="44" ry="16" fill="#f4f5f7" stroke="#1a6e3c" stroke-width="1.5"/>
+      <rect x="22" y="36" width="156" height="16" fill="#c6e8d4" stroke="none"/>
+      <rect x="56" y="36" width="88" height="16" fill="#f4f5f7" stroke="none"/>
+      <ellipse cx="100" cy="52" rx="78" ry="28" fill="#a7d7bb" stroke="#1a6e3c" stroke-width="1.5"/>
+      <ellipse cx="100" cy="52" rx="44" ry="16" fill="#f4f5f7" stroke="#1a6e3c" stroke-width="1.5"/>
+      <line x1="22" y1="36" x2="22" y2="52" stroke="#1a6e3c" stroke-width="1.5"/>
+      <line x1="178" y1="36" x2="178" y2="52" stroke="#1a6e3c" stroke-width="1.5"/>
+      <!-- annotations -->
+      <line x1="100" y1="8" x2="178" y2="8" stroke="#555" stroke-width="1.2"/>
+      <text x="138" y="6" font-size="11" fill="#555" text-anchor="middle" font-family="sans-serif">OD</text>
+      <line x1="100" y1="20" x2="144" y2="20" stroke="#c00" stroke-width="1.2"/>
+      <text x="120" y="18" font-size="11" fill="#c00" text-anchor="middle" font-family="sans-serif">ID</text>
+      <line x1="188" y1="36" x2="188" y2="52" stroke="#555" stroke-width="1.2"/>
+      <text x="198" y="47" font-size="11" fill="#555" text-anchor="start" font-family="sans-serif">T</text>
+    </svg>`,
+    calc: (f, toMM) => {
+      const ro = toMM(f.od) / 2, ri = toMM(f.id) / 2, t = toMM(f.h);
+      return Math.PI * (ro * ro - ri * ri) * t;
+    }
+  },
+  oring: {
+    label: 'O-Ring',
+    fields: [
+      { id: 'od', label: 'Outer Diameter (OD)', hint: 'Measured flat, outside edge' },
+      { id: 'cs', label: 'Cross-Section Diameter', hint: 'Thickness of the cord' },
+    ],
+    diagram: () => `<svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg">
+      <!-- O-ring torus view -->
+      <circle cx="100" cy="70" r="50" fill="none" stroke="#c6e8d4" stroke-width="18"/>
+      <circle cx="100" cy="70" r="50" fill="none" stroke="#1a6e3c" stroke-width="1.5"/>
+      <circle cx="100" cy="70" r="32" fill="none" stroke="#1a6e3c" stroke-width="1.5"/>
+      <!-- OD -->
+      <line x1="100" y1="70" x2="150" y2="70" stroke="#555" stroke-width="1.2" stroke-dasharray="4,3"/>
+      <text x="126" y="64" font-size="11" fill="#555" text-anchor="middle" font-family="sans-serif">OD/2</text>
+      <!-- CS -->
+      <line x1="141" y1="61" x2="150" y2="70" stroke="none"/>
+      <circle cx="146" cy="56" r="9" fill="#a7d7bb" stroke="#c00" stroke-width="1.2"/>
+      <text x="164" y="52" font-size="11" fill="#c00" text-anchor="start" font-family="sans-serif">CS</text>
+    </svg>`,
+    calc: (f, toMM) => {
+      const od = toMM(f.od), cs = toMM(f.cs);
+      const R = (od - cs) / 2;
+      return 2 * Math.PI * Math.PI * R * (cs / 2) * (cs / 2);
+    }
+  },
+  solid_block: {
+    label: 'Solid Block',
+    fields: [
+      { id: 'l', label: 'Length', hint: 'Longest dimension' },
+      { id: 'w', label: 'Width',  hint: 'Second dimension' },
+      { id: 'd', label: 'Depth / Height', hint: 'Third dimension' },
+    ],
+    diagram: () => `<svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg">
+      <!-- isometric block -->
+      <polygon points="30,100 30,45 100,20 100,75" fill="#c6e8d4" stroke="#1a6e3c" stroke-width="1.5" stroke-linejoin="round"/>
+      <polygon points="30,100 100,75 170,100 100,125" fill="#a7d7bb" stroke="#1a6e3c" stroke-width="1.5" stroke-linejoin="round"/>
+      <polygon points="100,20 170,45 170,100 100,75" fill="#e8f5ee" stroke="#1a6e3c" stroke-width="1.5" stroke-linejoin="round"/>
+      <!-- labels -->
+      <text x="58" y="68" font-size="11" fill="#555" text-anchor="middle" font-family="sans-serif" transform="rotate(-60,58,68)">H</text>
+      <text x="136" y="74" font-size="11" fill="#555" text-anchor="middle" font-family="sans-serif" transform="rotate(60,136,74)">W</text>
+      <text x="100" y="118" font-size="11" fill="#555" text-anchor="middle" font-family="sans-serif">L</text>
+    </svg>`,
+    calc: (f, toMM) => {
+      return toMM(f.l) * toMM(f.w) * toMM(f.d);
+    }
+  }
+};
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+function init() {
+  renderRubbers();
+  selectShape('solid_cylinder');
+}
+
+function renderRubbers() {
+  const grid = document.getElementById('rubber-grid');
+  grid.innerHTML = RUBBERS.map(r => `
+    <button class="rubber-btn${r.id === 'custom' ? ' custom-rubber' : ''}"
+            onclick="selectRubber('${r.id}')" id="rubber-${r.id}">
+      <span class="rname">${r.name}</span>
+      <span class="rsg">${r.sg !== null ? `SG ${r.sg.toFixed(2)}  (${r.abbr})` : 'Enter SG value'}</span>
+    </button>
+  `).join('');
+}
+
+function selectShape(id) {
+  // deactivate all
+  document.querySelectorAll('.shape-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('shape-' + id).classList.add('active');
+  currentShape = id;
+  renderDims();
+  clearResults();
+}
+
+function renderDims() {
+  const shape = SHAPES[currentShape];
+  const unit = currentUnit;
+  const diagramArea = document.getElementById('diagram-area');
+  const dimsArea = document.getElementById('dims-area');
+
+  diagramArea.innerHTML = shape.diagram();
+
+  dimsArea.innerHTML = shape.fields.map(f => `
+    <div class="dim-group">
+      <label for="dim-${f.id}">${f.label} (${unit})</label>
+      <input type="number" id="dim-${f.id}" min="0.001" step="0.1" placeholder="0.00">
+      <span class="hint">${f.hint}</span>
+    </div>
+  `).join('');
+}
+
+function selectRubber(id) {
+  document.querySelectorAll('.rubber-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('rubber-' + id).classList.add('active');
+  currentRubber = id;
+  const customRow = document.getElementById('custom-sg-row');
+  if (id === 'custom') {
+    customRow.classList.add('visible');
+  } else {
+    customRow.classList.remove('visible');
+  }
+  clearResults();
+}
+
+function setUnit(u) {
+  currentUnit = u;
+  document.getElementById('btn-mm').classList.toggle('active', u === 'mm');
+  document.getElementById('btn-in').classList.toggle('active', u === 'in');
+  renderDims();
+  clearResults();
+}
+
+function toMM(val) {
+  if (currentUnit === 'in') return val * 25.4;
+  return val;
+}
+
+function getFieldVal(id) {
+  const el = document.getElementById('dim-' + id);
+  return el ? parseFloat(el.value) : NaN;
+}
+
+function showError(msg) {
+  const el = document.getElementById('error-msg');
+  el.textContent = msg;
+  el.classList.add('visible');
+}
+
+function clearError() {
+  document.getElementById('error-msg').classList.remove('visible');
+}
+
+function clearResults() {
+  document.getElementById('results-card').classList.remove('visible');
+  clearError();
+}
+
+function fmtG(g) {
+  if (g < 1) return g.toFixed(3) + ' g';
+  if (g < 1000) return g.toFixed(2) + ' g';
+  return g.toFixed(1) + ' g';
+}
+
+function fmtKg(g) {
+  return (g / 1000).toFixed(4) + ' kg';
+}
+
+function calculate() {
+  clearError();
+  clearResults();
+
+  const shape = SHAPES[currentShape];
+
+  // collect field values
+  const fieldVals = {};
+  let valid = true;
+  for (const f of shape.fields) {
+    const v = getFieldVal(f.id);
+    if (isNaN(v) || v <= 0) {
+      showError(`Please enter a valid value for "${f.label}".`);
+      valid = false;
+      break;
+    }
+    fieldVals[f.id] = v;
+  }
+  if (!valid) return;
+
+  // validate shape-specific constraints
+  if ((currentShape === 'hollow_tube' || currentShape === 'flat_gasket')) {
+    if (fieldVals.id >= fieldVals.od) {
+      showError('Inner Diameter must be smaller than Outer Diameter.');
+      return;
+    }
+  }
+  if (currentShape === 'oring') {
+    if (fieldVals.cs >= fieldVals.od) {
+      showError('Cross-Section Diameter must be smaller than Outer Diameter.');
+      return;
+    }
+  }
+
+  // get SG
+  if (!currentRubber) {
+    showError('Please select a rubber type.');
+    return;
+  }
+  let sg;
+  if (currentRubber === 'custom') {
+    sg = parseFloat(document.getElementById('custom-sg').value);
+    if (isNaN(sg) || sg <= 0) {
+      showError('Please enter a valid SG value (e.g. 1.25).');
+      return;
+    }
+  } else {
+    sg = RUBBERS.find(r => r.id === currentRubber).sg;
+  }
+
+  // calculate volume in mm³
+  const volMM3 = shape.calc(fieldVals, toMM);
+  // convert to cm³
+  const volCM3 = volMM3 / 1000;
+  // weight in grams
+  const weightG = volCM3 * sg;
+  const weightWasteG = weightG * 1.15;
+
+  // display
+  const rubber = RUBBERS.find(r => r.id === currentRubber);
+  document.getElementById('result-badge').textContent = shape.label;
+  document.getElementById('res-g').textContent = fmtG(weightG);
+  document.getElementById('res-kg').textContent = fmtKg(weightG);
+  document.getElementById('res-waste-g').textContent = fmtG(weightWasteG);
+  document.getElementById('res-waste-kg').textContent = fmtKg(weightWasteG);
+  document.getElementById('res-vol').textContent = volCM3.toFixed(4) + ' cm³';
+  document.getElementById('res-sg').textContent = sg.toFixed(2);
+  document.getElementById('res-shape').textContent = shape.label;
+  document.getElementById('res-rubber').textContent = currentRubber === 'custom' ? 'Custom' : rubber.name;
+
+  document.getElementById('results-card').classList.add('visible');
+  document.getElementById('results-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+init();
+</script>
+</body>
+</html>
